@@ -3,7 +3,7 @@
  * Plugin Name: FetchPriority Featured Image
  * Plugin URI: https://wordpress.org/plugins/fetchpriority-featured-image/
  * Description: Self-learning LCP optimizer. Measures the real Largest Contentful Paint element from your visitors and auto-applies fetchpriority="high" + preload to it (foreground or CSS background), with a visual LCP picker, per-template control, AVIF/WebP detection, and a built-in Core Web Vitals before/after report.
- * Version: 1.6.1
+ * Version: 1.7.0
  * Author: Gunjan Jaswal
  * Author URI: https://gunjanjaswal.me
  * License: GPL v2 or later
@@ -12,14 +12,14 @@
  * Domain Path: /languages
  * Requires at least: 5.0
  * Requires PHP: 7.4
- * Tested up to: 7.1
+ * Tested up to: 7.2
  */
 
 if (!defined('WPINC')) {
     die;
 }
 
-define('FETCHPRIORITY_FEATURED_IMAGE_VERSION', '1.6.1');
+define('FETCHPRIORITY_FEATURED_IMAGE_VERSION', '1.7.0');
 define('FPFI_PLUGIN_FILE', __FILE__);
 
 /* -------------------------------------------------------------------------
@@ -35,6 +35,7 @@ require_once plugin_dir_path(__FILE__) . 'includes/preconnect.php';
 require_once plugin_dir_path(__FILE__) . 'includes/woocommerce.php';
 require_once plugin_dir_path(__FILE__) . 'includes/porting.php';
 require_once plugin_dir_path(__FILE__) . 'includes/dashboard.php';
+require_once plugin_dir_path(__FILE__) . 'includes/post-meta.php';
 
 if (defined('WP_CLI') && WP_CLI) {
     require_once plugin_dir_path(__FILE__) . 'includes/cli.php';
@@ -280,6 +281,10 @@ function fpfi_context_enabled()
     $s = fpfi_get_settings();
     // Per-template kill switch (Smart LCP "Off" mode).
     if (fpfi_template_is_off()) {
+        return false;
+    }
+    // Per-post kill switch (FetchPriority meta box).
+    if (fpfi_post_is_disabled()) {
         return false;
     }
     if (is_singular()) {
@@ -562,7 +567,7 @@ function fpfi_get_modern_format_variants($attachment_id)
 
 function fpfi_preload_featured_image()
 {
-    if (!is_singular()) {
+    if (!is_singular() || fpfi_post_is_disabled()) {
         return;
     }
 

@@ -31,6 +31,10 @@ function fpfi_lcp_should_sample()
     if (fpfi_template_is_off()) {
         return false;
     }
+    // Posts with their own hero or turned off stay out of template learning.
+    if (fpfi_post_is_disabled() || fpfi_post_hero_lcp()) {
+        return false;
+    }
     $rate = isset($s['lcp_sample_rate']) ? max(1, min(100, (int) $s['lcp_sample_rate'])) : 20;
     if ($rate >= 100) {
         return true;
@@ -239,7 +243,7 @@ function fpfi_lcp_collect($req)
 function fpfi_preload_learned_lcp()
 {
     $s = fpfi_get_settings();
-    if (empty($s['enable_preload'])) {
+    if (empty($s['enable_preload']) || fpfi_post_is_disabled()) {
         return false;
     }
     if (!fpfi_context_enabled()) {

@@ -5,7 +5,7 @@ Donate link: https://ko-fi.com/gunjanjaswal
 Tags: performance, core-web-vitals, lcp, fetchpriority, image-optimization
 Requires at least: 5.0
 Tested up to: 7.2
-Stable tag: 1.6.1
+Stable tag: 1.7.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -111,6 +111,11 @@ View the HTML source and look for `fetchpriority="high"` on the hero image and a
 
 == Changelog ==
 
+= 1.7.0 =
+* NEW: FetchPriority box on the post edit screen. Pick a hero image from the media library for that one post and it gets fetchpriority="high" and a preload there, ahead of the learned or template target. Useful when a single post has a different hero than the rest of its template.
+* NEW: A "Turn off FetchPriority on this post" checkbox in the same box, for posts where you don't want the plugin to touch anything.
+* Posts with their own hero, or turned off, are left out of per-template learning, so they don't skew the target for the rest of the template. Posts where you leave the box empty behave exactly as before.
+
 = 1.6.1 =
 * Tested and confirmed compatible with WordPress 7.1.4.
 
@@ -197,6 +202,9 @@ View the HTML source and look for `fetchpriority="high"` on the hero image and a
 * Initial release
 
 == Upgrade Notice ==
+
+= 1.7.0 =
+Adds a per-post FetchPriority box: choose a hero image for one post, or turn the plugin off on that post. Nothing changes until you use it.
 
 = 1.6.0 =
 Adds a dashboard widget for the Core Web Vitals report and PageSpeed audit, so both are one click from your WordPress dashboard.

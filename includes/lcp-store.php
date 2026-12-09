@@ -371,6 +371,58 @@ function fpfi_lcp_oversize($rec)
  * ---------------------------------------------------------------------- */
 
 /**
+ * Post ID of the current singular request, or 0.
+ *
+ * @return int
+ */
+function fpfi_current_singular_id()
+{
+    if (!is_singular()) {
+        return 0;
+    }
+    return (int) get_queried_object_id();
+}
+
+/**
+ * Has FetchPriority been turned off for the current singular post?
+ *
+ * @return bool
+ */
+function fpfi_post_is_disabled()
+{
+    $post_id = fpfi_current_singular_id();
+    return $post_id && get_post_meta($post_id, '_fpfi_disable', true);
+}
+
+/**
+ * Per-post hero image chosen in the editor, as an LCP target, or null.
+ *
+ * @return array|null [url,is_bg,attachment_id,selector,source]
+ */
+function fpfi_post_hero_lcp()
+{
+    $post_id = fpfi_current_singular_id();
+    if (!$post_id) {
+        return null;
+    }
+    $hero_id = (int) get_post_meta($post_id, '_fpfi_hero_id', true);
+    if ($hero_id < 1) {
+        return null;
+    }
+    $img = wp_get_attachment_image_src($hero_id, 'full');
+    if (!$img || empty($img[0])) {
+        return null;
+    }
+    return array(
+        'url'           => $img[0],
+        'is_bg'         => false,
+        'attachment_id' => $hero_id,
+        'selector'      => '',
+        'source'        => 'post',
+    );
+}
+
+/**
  * Is the current template explicitly turned off?
  *
  * @return bool
@@ -385,19 +437,30 @@ function fpfi_template_is_off()
  * Resolve the effective LCP target for a template, honoring mode.
  *
  * Returns null when there is no usable target (caller falls back to the
- * featured-image guess).
+ * featured-image guess). With no key, the current post's own hero (if set)
+ * comes first.
  *
  * @param string|null $key
  * @return array|null [url,is_bg,attachment_id,selector,source]
  */
 function fpfi_effective_lcp($key = null)
 {
+    $for_request = !$key;
     $key = $key ? $key : fpfi_template_key();
     $rec = fpfi_lcp_get_template($key);
     $mode = isset($rec['mode']) ? $rec['mode'] : 'auto';
 
     if ($mode === 'off') {
         return null;
+    }
+
+    // A hero picked on the post itself wins for that post's own request.
+    // Template lookups (the admin table) pass a key and never see it.
+    if ($for_request) {
+        $hero = fpfi_post_hero_lcp();
+        if ($hero) {
+            return $hero;
+        }
     }
 
     // Manual override wins when present (and mode allows it).

@@ -4,7 +4,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/gunjanjaswal/FetchPriority-Featured-Image?style=flat-square)](https://github.com/gunjanjaswal/FetchPriority-Featured-Image/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/gunjanjaswal/FetchPriority-Featured-Image?style=flat-square)](https://github.com/gunjanjaswal/FetchPriority-Featured-Image/network/members)
 [![License](https://img.shields.io/github/license/gunjanjaswal/FetchPriority-Featured-Image?style=flat-square)](https://github.com/gunjanjaswal/FetchPriority-Featured-Image/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.7.0-blue?style=flat-square)](https://wordpress.org/plugins/fetchpriority-featured-image/)
+[![Version](https://img.shields.io/badge/version-1.7.1-blue?style=flat-square)](https://wordpress.org/plugins/fetchpriority-featured-image/)
 [![WordPress](https://img.shields.io/badge/WordPress-5.0%2B-21759B?style=flat-square&logo=wordpress&logoColor=white)](https://wordpress.org/plugins/fetchpriority-featured-image/)
 [![Tested up to](https://img.shields.io/badge/Tested%20up%20to-7.2-21759B?style=flat-square)](https://wordpress.org/plugins/fetchpriority-featured-image/)
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
@@ -228,6 +228,10 @@ Contributions are welcome! Feel free to:
 If you find this plugin useful, consider [supporting on Ko-fi](https://ko-fi.com/gunjanjaswal) to back the development.
 
 ## Changelog
+
+### Version 1.7.1
+- Security: the visitor LCP beacon now only accepts template names the site actually uses and caps how many it stores, so the saved data can no longer grow without limit.
+- Security: learned LCP targets must be real image (or font) files on your site, so beacon reports can no longer make the plugin preload arbitrary pages for every visitor.
 
 ### Version 1.7.0
 - NEW: FetchPriority box on the post edit screen. Pick a hero image from the media library for that one post and it gets fetchpriority="high" and a preload there, ahead of the learned or template target. Useful when a single post has a different hero than the rest of its template.

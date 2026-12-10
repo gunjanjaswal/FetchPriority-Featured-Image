@@ -96,6 +96,59 @@ function fpfi_lcp_is_local_url($url)
 }
 
 /**
+ * Is a reported template key one this site can actually produce?
+ *
+ * Keys arrive from public beacons, so anything that doesn't match the
+ * fpfi_template_key() format (or names an unknown post type / taxonomy) is
+ * dropped instead of growing the stored option.
+ *
+ * @param string $key
+ * @return bool
+ */
+function fpfi_lcp_valid_template_key($key)
+{
+    if (!is_string($key) || $key === '' || strlen($key) > 100) {
+        return false;
+    }
+    $fixed = array('front_blog', 'front_page', 'blog_home', 'search', 'page', 'author', 'date', 'archive', 'other');
+    if (in_array($key, $fixed, true)) {
+        return true;
+    }
+    if (!preg_match('/^(single|cpt_archive|tax|page_tpl):([a-z0-9_\-]+)$/', $key, $m)) {
+        return false;
+    }
+    if ($m[1] === 'single' || $m[1] === 'cpt_archive') {
+        return post_type_exists($m[2]);
+    }
+    if ($m[1] === 'tax') {
+        return taxonomy_exists($m[2]);
+    }
+    return true;
+}
+
+/**
+ * Max number of template records the public beacon may create.
+ *
+ * @return int
+ */
+function fpfi_lcp_max_templates()
+{
+    return (int) apply_filters('fpfi_lcp_max_templates', 100);
+}
+
+/**
+ * Does a reported URL point at an image file (judged by its path, not query)?
+ *
+ * @param string $url
+ * @return bool
+ */
+function fpfi_lcp_is_image_url($url)
+{
+    $path = wp_parse_url($url, PHP_URL_PATH);
+    return is_string($path) && (bool) preg_match('/\.(jpe?g|png|gif|webp|avif|svg)$/i', $path);
+}
+
+/**
  * Collect one real-user LCP report and update the learned winner.
  *
  * @param WP_REST_Request $req
@@ -112,6 +165,15 @@ function fpfi_lcp_collect($req)
     $template = isset($params['template']) ? sanitize_text_field($params['template']) : '';
     $url      = isset($params['url']) ? esc_url_raw($params['url']) : '';
     $is_bg    = !empty($params['is_bg']) ? 1 : 0;
+
+    if (!fpfi_lcp_valid_template_key($template) || strlen($url) > 2048) {
+        return new WP_REST_Response(array('ok' => false), 200);
+    }
+    // Only templates already on record, or a new one while under the cap.
+    $existing = fpfi_lcp_get_all();
+    if (!isset($existing[$template]) && count($existing) >= fpfi_lcp_max_templates()) {
+        return new WP_REST_Response(array('ok' => false), 200);
+    }
 
     // Text LCP: record the web font used, on its own voting track.
     if (!empty($params['is_font'])) {
@@ -130,12 +192,10 @@ function fpfi_lcp_collect($req)
     if ($template === '' || $url === '' || !fpfi_lcp_is_local_url($url)) {
         return new WP_REST_Response(array('ok' => false), 200);
     }
-    // Ignore obvious non-images (favicons, svg sprites stay allowed).
-    if (!preg_match('/\.(jpe?g|png|gif|webp|avif|svg)(\?.*)?$/i', $url) && !$is_bg) {
-        // Could be a <video poster> or data: URI — keep only http(s).
-        if (strpos($url, 'http') !== 0) {
-            return new WP_REST_Response(array('ok' => false), 200);
-        }
+    // Only real image files get learned: the winner is preloaded for every
+    // visitor, so a beacon must not be able to point it at pages or scripts.
+    if (strpos($url, 'http') !== 0 || !fpfi_lcp_is_image_url($url)) {
+        return new WP_REST_Response(array('ok' => false), 200);
     }
 
     $all = fpfi_lcp_get_all();

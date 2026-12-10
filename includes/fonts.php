@@ -29,7 +29,8 @@ function fpfi_font_url_allowed($url)
     if (!$url || strpos($url, 'http') !== 0) {
         return false;
     }
-    if (!preg_match('/\.(woff2|woff|ttf|otf)(\?.*)?$/i', $url)) {
+    $path = wp_parse_url($url, PHP_URL_PATH);
+    if (!is_string($path) || !preg_match('/\.(woff2|woff|ttf|otf)$/i', $path)) {
         return false;
     }
     $host = wp_parse_url($url, PHP_URL_HOST);

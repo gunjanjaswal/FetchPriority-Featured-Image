@@ -423,6 +423,27 @@ function fpfi_post_hero_lcp()
 }
 
 /**
+ * Is this attachment used as a featured image by any post?
+ *
+ * @param int $attachment_id
+ * @return bool
+ */
+function fpfi_is_featured_image($attachment_id)
+{
+    if ($attachment_id < 1) {
+        return false;
+    }
+    return (bool) get_posts(array(
+        'post_type'      => 'any',
+        'posts_per_page' => 1,
+        'fields'         => 'ids',
+        'no_found_rows'  => true,
+        'meta_key'       => '_thumbnail_id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+        'meta_value'     => $attachment_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+    ));
+}
+
+/**
  * Is the current template explicitly turned off?
  *
  * @return bool
@@ -481,6 +502,11 @@ function fpfi_effective_lcp($key = null)
     // Learned target (auto or learned mode).
     if (($mode === 'auto' || $mode === 'learned') && !empty($rec['learned']['url'])) {
         $l = $rec['learned'];
+        // One post's featured image can't be the hero of the others on this template.
+        if ($for_request && !empty($l['post_specific']) && preg_match('/^(single:|page$|page_tpl:)/', $key)
+            && (int) get_post_thumbnail_id(fpfi_current_singular_id()) !== (int) $l['attachment_id']) {
+            return null;
+        }
         if ((int) (isset($l['samples']) ? $l['samples'] : 0) >= fpfi_lcp_min_samples()) {
             return array(
                 'url'           => $l['url'],

@@ -248,11 +248,13 @@ function fpfi_lcp_collect($req)
     }
 
     if ($winner) {
+        $winner_id = (int) attachment_url_to_postid(fpfi_normalize_image_url($winner['url']));
         $all[$template]['learned'] = array(
             'url'           => $winner['url'],
             'is_bg'         => (int) $winner['is_bg'],
             'selector'      => $winner['selector'],
-            'attachment_id' => (int) attachment_url_to_postid(fpfi_normalize_image_url($winner['url'])),
+            'attachment_id' => $winner_id,
+            'post_specific' => fpfi_is_featured_image($winner_id),
             'samples'       => (int) $winner['count'],
             'total'         => (int) $total,
             'updated'       => time(),
